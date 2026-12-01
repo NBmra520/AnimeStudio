@@ -44,6 +44,15 @@ namespace AnimeStudio.CLI
                 Logger.Default = new ConsoleLogger();
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
+                if (o.DecryptBlk)
+                {
+                    if (game.Type != GameType.Planet)
+                    {
+                        throw new ArgumentException("--decrypt-blk requires --game Planet.");
+                    }
+                    DecryptPlanet(o.Input.FullName, o.Output.FullName);
+                    return;
+                }
                 AssetsHelper.Minimal = Settings.Default.minimalAssetMap;
                 AssetsHelper.SetUnityVersion(o.UnityVersion);
 
@@ -202,7 +211,41 @@ namespace AnimeStudio.CLI
             catch (Exception e)
             {
                 Console.WriteLine(e);
+                if (o.DecryptBlk)
+                {
+                    Environment.ExitCode = 1;
+                }
             }
+        }
+
+        private static void DecryptPlanet(string input, string output)
+        {
+            bool isDirectory = Directory.Exists(input);
+            var files = isDirectory ? Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories) : new[] { input };
+            bool found = false;
+            int extractedCount = 0;
+            foreach (string file in files)
+            {
+                string extension = Path.GetExtension(file);
+                if (isDirectory && !extension.Equals(".blk", StringComparison.OrdinalIgnoreCase) &&
+                    !extension.Equals(".apk", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                using var reader = new FileReader(file);
+                if (!PlanetArchive.CanExtract(reader))
+                {
+                    continue;
+                }
+                found = true;
+                string destination = isDirectory ? Path.Combine(output, Path.GetRelativePath(input, Path.GetDirectoryName(file))) : output;
+                extractedCount += PlanetArchive.Extract(reader, destination);
+            }
+            if (!found)
+            {
+                throw new InvalidDataException("No Planet .blk files or APK were found.");
+            }
+            Logger.Info($"Extracted {extractedCount} files to {output}.");
         }
     }
 }

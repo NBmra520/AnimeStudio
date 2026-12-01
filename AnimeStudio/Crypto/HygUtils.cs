@@ -9,6 +9,8 @@ namespace AnimeStudio
 {
     internal class HygUtils
     {
+        internal static ReadOnlySpan<byte> Signature => [0xC3, 0x9C, 0xC3, 0xA3, 0xC3, 0x8A, 0x00];
+
         public static void Decrypt(Span<byte> buffer, ulong key1, ulong key2, bool skipScrambling=true)
         {
             Logger.Verbose($"Key1 : {key1:X16} | Key2 : {key2:X16}");
@@ -37,8 +39,6 @@ namespace AnimeStudio
             Buffer.BlockCopy(BitConverter.GetBytes(reversedKey1), 0, header, 8, 8);
             Logger.Verbose($"Decrypt header : {Convert.ToHexString(header)}");
 
-            BlbUtils.InitKeys(CryptoHelper.Blb3RC4Key, CryptoHelper.HygSBox, CryptoHelper.HygShiftRow, CryptoHelper.HygKey, CryptoHelper.HygMul);
-
             // same as hna
             for (int i = 0; i < header.Length; i++)
             {
@@ -49,10 +49,10 @@ namespace AnimeStudio
 
             if (buffer.Length > 16)
             {
-                BlbUtils.RC4(buffer);
+                BlbUtils.RC4(buffer, CryptoHelper.Blb3RC4Key);
             }
 
-            BlbUtils.Descramble(buffer.Slice(0, 16));
+            BlbUtils.Descramble(buffer.Slice(0, 16), CryptoHelper.HygSBox, CryptoHelper.HygShiftRow, CryptoHelper.HygKey, CryptoHelper.HygMul);
         }
     }
 }

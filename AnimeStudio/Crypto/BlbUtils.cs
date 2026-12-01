@@ -51,25 +51,29 @@ namespace AnimeStudio
         private static int GF256Mul(int a, int b) => (a == 0 || b == 0) ? 0 : CryptoHelper.GF256Exp[(CryptoHelper.GF256Log[a] + CryptoHelper.GF256Log[b]) % 0xFF];
 
         // Same as in MhyFile.cs, but with other keys
-        public static void Descramble(Span<byte> buf)
+        public static void Descramble(Span<byte> buf) => Descramble(buf, BlbSBox, BlbShiftRow, BlbKey, BlbMul);
+
+        internal static void Descramble(Span<byte> buf, ReadOnlySpan<byte> sbox, ReadOnlySpan<byte> shiftRows, ReadOnlySpan<byte> key, ReadOnlySpan<byte> mul)
         {
             byte[] vector = new byte[buf.Length];
             for (int i = 0; i < 3; i++)
             {
                 for (int j = 0; j < buf.Length; j++)
                 {
-                    int k = BlbShiftRow[(2 - i) * 0x10 + j];
+                    int k = shiftRows[(2 - i) * 0x10 + j];
                     int idx = j % 8;
-                    vector[j] = (byte)(BlbKey[idx] ^ BlbSBox[(j % 4 * 0x100) | GF256Mul(BlbMul[idx], buf[k % buf.Length])]);
+                    vector[j] = (byte)(key[idx] ^ sbox[(j % 4 * 0x100) | GF256Mul(mul[idx], buf[k % buf.Length])]);
                 }
                 vector.AsSpan(0, buf.Length).CopyTo(buf);
             }
         }
 
-        public static void RC4(Span<byte> buf)
+        public static void RC4(Span<byte> buf) => RC4(buf, BlbRC4Key);
+
+        internal static void RC4(Span<byte> buf, ReadOnlySpan<byte> initialState)
         {
             byte[] S = new byte[256];
-            BlbRC4Key.CopyTo(S, 0);
+            initialState.CopyTo(S);
             byte[] T = new byte[256];
             int i = 0;
             for (i = 0; i < 256; i += 2)

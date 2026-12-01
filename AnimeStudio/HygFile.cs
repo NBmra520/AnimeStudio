@@ -23,7 +23,7 @@ namespace AnimeStudio
 
             var signature = reader.ReadBytes(7);
             Logger.Verbose($"Parsed signature {Convert.ToHexString(signature)}");
-            if (!signature.SequenceEqual(new byte[] { 0xC3, 0x9C, 0xC3, 0xA3, 0xC3, 0x8A, 0x00 }))
+            if (!HygUtils.Signature.SequenceEqual(signature))
                 throw new Exception("not a Hyg file");
 
             ulong headerKey1 = reader.ReadUInt32();

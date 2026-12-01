@@ -78,6 +78,14 @@ namespace AnimeStudio.GUI
 
             int extractedCount = 0;
             var reader = new FileReader(fileName);
+            if (Game?.Type == GameType.Planet && PlanetArchive.CanExtract(reader))
+            {
+                using (reader)
+                {
+                    StatusStripUpdate($"Decrypting {reader.FileName} ...");
+                    return PlanetArchive.Extract(reader, savePath);
+                }
+            }
             reader = reader.PreProcessing(Game);
             if (reader.FileType == FileType.BundleFile)
                 extractedCount += ExtractBundleFile(reader, savePath);

@@ -332,6 +332,10 @@ namespace AnimeStudio
                 case FileType.BrotliFile:
                     LoadFile(DecompressBrotli(reader));
                     break;
+                case FileType.HygFile when Game.Type == GameType.Planet:
+                case FileType.ZipFile when Game.Type == GameType.Planet && PlanetArchive.IsApk(reader):
+                    LoadPlanetFile(reader);
+                    break;
                 case FileType.ZipFile:
                     LoadZipFile(reader);
                     break;
@@ -342,6 +346,32 @@ namespace AnimeStudio
                 case FileType.MhyFile:
                     LoadGameBlockFile(reader);
                     break;
+            }
+        }
+
+        private void LoadPlanetFile(FileReader reader)
+        {
+            Logger.Info($"Loading {reader.FullPath}");
+            try
+            {
+                foreach (var (sourcePath, offset, bundle) in PlanetArchive.ReadBundles(reader))
+                {
+                    if (tokenSource.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    var bundlePath = Path.Combine(Path.GetDirectoryName(sourcePath), $"{offset:X8}.bundle");
+                    var bundleReader = new FileReader(bundlePath, bundle, leaveOpen: true);
+                    LoadGameBlockFile(bundleReader, sourcePath, offset, log: false);
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Error($"Error while reading Planet file {reader.FullPath}", e);
+            }
+            finally
+            {
+                reader.Dispose();
             }
         }
 

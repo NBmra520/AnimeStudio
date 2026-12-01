@@ -27,6 +27,7 @@ namespace AnimeStudio.CLI
             rootCommand.Options.Add(optionsBinder.NameFilter);
             rootCommand.Options.Add(optionsBinder.ContainerFilter);
             rootCommand.Options.Add(optionsBinder.GameName);
+            rootCommand.Options.Add(optionsBinder.DecryptBlk);
             rootCommand.Options.Add(optionsBinder.MapOp);
             rootCommand.Options.Add(optionsBinder.MapType);
             rootCommand.Options.Add(optionsBinder.MapName);
@@ -52,6 +53,7 @@ namespace AnimeStudio.CLI
         public Regex[] NameFilter { get; set; }
         public Regex[] ContainerFilter { get; set; }
         public string GameName { get; set; }
+        public bool DecryptBlk { get; set; }
         public MapOpType MapOp { get; set; }
         public ExportListType MapType { get; set; }
         public string MapName { get; set; }
@@ -73,6 +75,7 @@ namespace AnimeStudio.CLI
         public readonly Option<Regex[]> NameFilter;
         public readonly Option<Regex[]> ContainerFilter;
         public readonly Option<string> GameName;
+        public readonly Option<bool> DecryptBlk;
         public readonly Option<MapOpType> MapOp;
         public readonly Option<ExportListType> MapType;
         public readonly Option<string> MapName;
@@ -119,6 +122,10 @@ namespace AnimeStudio.CLI
             {
                 Description = "Specify Game.",
                 Required = true
+            };
+            DecryptBlk = new Option<bool>("--decrypt-blk")
+            {
+                Description = "Export decrypted UnityFS bundles and the resource index from Planet .blk files or an APK."
             };
             MapOp = new Option<MapOpType>("--map_op")
             {
@@ -315,6 +322,7 @@ namespace AnimeStudio.CLI
             NameFilter = parseResult.GetValue(NameFilter),
             ContainerFilter = parseResult.GetValue(ContainerFilter),
             GameName = parseResult.GetRequiredValue(GameName),
+            DecryptBlk = parseResult.GetValue(DecryptBlk),
             MapOp = parseResult.GetValue(MapOp),
             MapType = parseResult.GetValue(MapType),
             MapName = parseResult.GetValue(MapName),

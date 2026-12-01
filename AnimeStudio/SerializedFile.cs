@@ -243,6 +243,10 @@ namespace AnimeStudio
 
         public void SetVersion(string stringVersion)
         {
+            if (game.Type == GameType.Planet && stringVersion == PlanetBundle.UnityRevision + "\n2")
+            {
+                stringVersion = PlanetBundle.UnityRevision;
+            }
             if (stringVersion != strippedVersion)
             {
                 unityVersion = stringVersion;

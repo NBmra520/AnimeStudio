@@ -21,7 +21,6 @@ namespace AnimeStudio
         private static readonly byte[] blb3Magic = { 0x42, 0x6C, 0x62, 0x03 };
         private static readonly byte[] narakaMagic = { 0x15, 0x1E, 0x1C, 0x0D, 0x0D, 0x23, 0x21 };
         private static readonly byte[] gunfireMagic = { 0x7C, 0x6D, 0x79, 0x72, 0x27, 0x7A, 0x73, 0x78, 0x3F };
-        private static readonly byte[] hygMagic = { 0xC3, 0x9C, 0xC3, 0xA3, 0xC3, 0x8A, 0x00 };
 
 
         public FileReader(string path) : this(path, File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { }
@@ -109,11 +108,11 @@ namespace AnimeStudio
                         magic = ReadBytes(7);
                         Position = 0;
                         Logger.Verbose($"Parsed signature is {Convert.ToHexString(magic)}");
-                        if (hygMagic.SequenceEqual(magic))
+                        if (HygUtils.Signature.SequenceEqual(magic))
                         {
                             return FileType.HygFile;
                         }
-                        Logger.Verbose($"Parsed signature does not match with expected signature {Convert.ToHexString(hygMagic)}");
+                        Logger.Verbose($"Parsed signature does not match with expected signature {Convert.ToHexString(HygUtils.Signature)}");
                         if (narakaMagic.SequenceEqual(magic))
                         {
                             return FileType.BundleFile;
@@ -182,6 +181,11 @@ namespace AnimeStudio
     {
         public static FileReader PreProcessing(this FileReader reader, Game game)
         {
+            if (game.Type == GameType.Planet && reader.FileType == FileType.HygFile)
+            {
+                return reader;
+            }
+
             Logger.Verbose($"Applying preprocessing to file {reader.FileName}");
             if (reader.FileType == FileType.ResourceFile || !game.Type.IsNormal())
             {
